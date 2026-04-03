@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VoidChat</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--void:#000005;--glass:rgba(255,255,255,0.07);--border:rgba(255,255,255,0.1);--cyan:#00f5ff;--pink:#ff2d9b;--purple:#a855f7;--text:#e8e8ff;--muted:rgba(232,232,255,0.5)}
+html,body{height:100%;overflow:hidden;background:var(--void)}
+body{font-family:'DM Sans',sans-serif;color:var(--text)}
+canvas#bg{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+.screen{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity 0.8s ease}
+.screen.active{opacity:1;pointer-events:all}
+#hero{flex-direction:column;text-align:center}
+.particle-container{width:4px;height:4px;border-radius:50%;background:var(--cyan);box-shadow:0 0 20px 8px var(--cyan),0 0 60px 20px rgba(0,245,255,0.4);animation:particleAnim 3s ease-out forwards}
+@keyframes particleAnim{0%{transform:scale(0.1);opacity:0}30%{opacity:1}70%{transform:scale(1)}85%{transform:scale(20);opacity:0.8}100%{transform:scale(0);opacity:0}}
+.hero-content{opacity:0;animation:heroFadeIn 1s ease 3s forwards;display:flex;flex-direction:column;align-items:center;gap:28px}
+@keyframes heroFadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.hero-title{font-family:'Syne',sans-serif;font-size:clamp(2rem,6vw,4.5rem);font-weight:800;line-height:1.1;background:linear-gradient(135deg,var(--cyan) 0%,var(--purple) 50%,var(--pink) 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;animation:breathe 4s ease-in-out 4s infinite}
+@keyframes breathe{0%,100%{filter:brightness(1)}50%{filter:brightness(1.3)}}
+.hero-sub{font-size:1rem;color:var(--muted);letter-spacing:0.15em;text-transform:uppercase}
+.btn-start{padding:16px 52px;background:transparent;border:1px solid rgba(0,245,255,0.5);border-radius:50px;color:var(--cyan);font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;letter-spacing:0.1em;cursor:pointer;transition:all 0.3s}
+.btn-start:hover{box-shadow:0 0 30px rgba(0,245,255,0.3);transform:translateY(-2px)}
+.floating-cards{display:flex;gap:20px;flex-wrap:wrap;justify-content:center}
+.select-card{background:var(--glass);border:1px solid var(--border);border-radius:20px;padding:28px 36px;cursor:pointer;transition:all 0.4s ease;backdrop-filter:blur(12px);min-width:130px;text-align:center}
+.select-card:hover{transform:translateY(-8px) scale(1.03);border-color:rgba(0,245,255,0.5);box-shadow:0 20px 60px rgba(0,245,255,0.15)}
+.select-card.selected{border-color:var(--cyan);background:rgba(0,245,255,0.08);box-shadow:0 0 30px rgba(0,245,255,0.2)}
+.card-icon{font-size:2.2rem;margin-bottom:10px}
+.card-label{font-family:'Syne',sans-serif;font-size:0.95rem;font-weight:700;letter-spacing:0.08em}
+.screen-title{font-family:'Syne',sans-serif;font-size:clamp(1.4rem,4vw,2.2rem);font-weight:800;text-align:center;margin-bottom:36px;background:linear-gradient(135deg,#fff,rgba(255,255,255,0.6));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.screen-box{background:rgba(0,0,20,0.6);backdrop-filter:blur(20px);border:1px solid var(--border);border-radius:28px;padding:44px;width:min(580px,95vw)}
+.btn-next{margin-top:32px;padding:14px 44px;background:linear-gradient(135deg,rgba(0,245,255,0.2),rgba(168,85,247,0.2));border:1px solid rgba(0,245,255,0.4);border-radius:50px;color:var(--cyan);font-family:'Syne',sans-serif;font-size:0.95rem;font-weight:700;cursor:pointer;transition:all 0.3s;display:block;margin-left:auto;margin-right:auto}
+.btn-next:hover{box-shadow:0 0 30px rgba(0,245,255,0.3);transform:translateY(-2px)}
+.btn-next:disabled{opacity:0.3;cursor:not-allowed;transform:none;box-shadow:none}
+.country-select{width:100%;background:rgba(255,255,255,0.05);border:1px solid var(--border);border-radius:12px;padding:12px 16px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:1rem;margin-top:8px;cursor:pointer;outline:none;appearance:none}
+.country-select:focus{border-color:rgba(0,245,255,0.5)}
+.country-select option{background:#03001a;color:var(--text)}
+.pref-label{font-size:0.8rem;color:var(--muted);letter-spacing:0.12em;text-transform:uppercase;margin-bottom:8px;margin-top:20px}
+#connecting{flex-direction:column;text-align:center}
+.connecting-text{font-family:'Syne',sans-serif;font-size:clamp(1.2rem,4vw,2rem);font-weight:700;margin-bottom:16px}
+.connecting-status{color:var(--muted);font-size:0.9rem;letter-spacing:0.1em;min-height:24px}
+.dots-anim::after{content:'';animation:dots 1.5s steps(3,end) infinite}
+@keyframes dots{0%{content:''}33%{content:'.'}66%{content:'..'}100%{content:'...'}}
+.pulse-ring{width:80px;height:80px;border-radius:50%;border:2px solid rgba(0,245,255,0.4);position:relative;margin:32px auto;animation:pulseRing 2s ease-out infinite}
+.pulse-ring::before,.pulse-ring::after{content:'';position:absolute;inset:-15px;border-radius:50%;border:1px solid rgba(0,245,255,0.2);animation:pulseRing 2s ease-out 0.5s infinite}
+.pulse-ring::after{inset:-30px;animation-delay:1s}
+@keyframes pulseRing{0%{transform:scale(0.9);opacity:1}100%{transform:scale(1.4);opacity:0}}
+.pulse-core{width:100%;height:100%;border-radius:50%;background:radial-gradient(circle,rgba(0,245,255,0.6),rgba(0,245,255,0.1));animation:coreBreath 2s ease-in-out infinite}
+@keyframes coreBreath{0%,100%{transform:scale(0.9)}50%{transform:scale(1.1)}}
+#chat{align-items:stretch;padding:0}
+.chat-wrapper{display:flex;flex-direction:column;height:100%;width:100%;max-width:700px;margin:0 auto}
+.chat-header{padding:16px 20px;background:rgba(0,0,20,0.8);backdrop-filter:blur(20px);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:14px;flex-shrink:0}
+.avatar-ring{width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--purple));padding:2px;flex-shrink:0}
+.avatar-inner{width:100%;height:100%;border-radius:50%;background:linear-gradient(135deg,#1a0a3a,#000820);display:flex;align-items:center;justify-content:center;font-family:'Syne',sans-serif;font-weight:800;font-size:1rem}
+.peer-name{font-family:'Syne',sans-serif;font-weight:700;font-size:1rem}
+.peer-loc{font-size:0.75rem;color:var(--muted)}
+.online-dot{width:8px;height:8px;border-radius:50%;background:#00ff88;box-shadow:0 0 8px rgba(0,255,136,0.8);margin-left:6px;display:inline-block;animation:blinkDot 3s ease-in-out infinite}
+@keyframes blinkDot{0%,100%{opacity:1}50%{opacity:0.4}}
+.header-actions{margin-left:auto;display:flex;gap:8px}
+.icon-btn{background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:10px;padding:8px 14px;color:var(--muted);font-family:'DM Sans',sans-serif;font-size:0.8rem;cursor:pointer;transition:all 0.2s}
+.icon-btn:hover{background:rgba(255,45,155,0.15);border-color:rgba(255,45,155,0.4);color:var(--pink)}
+.icon-btn.new:hover{background:rgba(0,245,255,0.1);border-color:rgba(0,245,255,0.4);color:var(--cyan)}
+.messages{flex:1;overflow-y:auto;padding:20px;display:flex;flex-direction:column;gap:12px;scroll-behavior:smooth}
+.messages::-webkit-scrollbar{width:4px}
+.messages::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.1);border-radius:2px}
+.msg-row{display:flex;align-items:flex-end;gap:10px;animation:msgIn 0.4s cubic-bezier(0.34,1.56,0.64,1) forwards}
+@keyframes msgIn{from{opacity:0;transform:translateY(12px) scale(0.95)}to{opacity:1;transform:translateY(0) scale(1)}}
+.msg-row.mine{flex-direction:row-reverse}
+.bubble{max-width:72%;padding:12px 16px;border-radius:18px;font-size:0.95rem;line-height:1.55;word-break:break-word}
+.bubble.theirs{background:var(--glass);border:1px solid var(--border);border-bottom-left-radius:4px}
+.bubble.mine{background:linear-gradient(135deg,rgba(0,245,255,0.2),rgba(168,85,247,0.2));border:1px solid rgba(0,245,255,0.25);border-bottom-right-radius:4px}
+.msg-time{font-size:0.65rem;color:var(--muted);margin-top:4px;text-align:right}
+.typing-row{display:flex;align-items:flex-end;gap:10px}
+.typing-bubble{background:var(--glass);border:1px solid var(--border);border-bottom-left-radius:4px;padding:14px 18px;border-radius:18px;display:flex;gap:5px;align-items:center}
+.typing-dot{width:7px;height:7px;border-radius:50%;background:rgba(0,245,255,0.6);animation:typingBounce 1.2s ease-in-out infinite}
+.typing-dot:nth-child(2){animation-delay:0.2s}
+.typing-dot:nth-child(3){animation-delay:0.4s}
+@keyframes typingBounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-8px)}}
+.ad-banner{background:rgba(255,255,255,0.02);border-top:1px solid var(--border);border-bottom:1px solid var(--border);padding:8px 20px;text-align:center;font-size:0.7rem;color:rgba(255,255,255,0.15);letter-spacing:0.08em;flex-shrink:0}
+.chat-input-area{padding:14px 16px;background:rgba(0,0,20,0.8);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;align-items:center;gap:10px;flex-shrink:0}
+.chat-input{flex:1;background:rgba(255,255,255,0.06);border:1px solid var(--border);border-radius:50px;padding:12px 20px;color:var(--text);font-family:'DM Sans',sans-serif;font-size:0.95rem;outline:none;transition:all 0.2s}
+.chat-input:focus{border-color:rgba(0,245,255,0.4)}
+.send-btn{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--purple));border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.2s;flex-shrink:0}
+.send-btn:hover{transform:scale(1.08);box-shadow:0 0 20px rgba(0,245,255,0.4)}
+.send-btn svg{fill:none;stroke:#000;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+
+<div class="screen active" id="hero">
+  <div style="position:relative;display:flex;align-items:center;justify-content:center;width:100%;height:100%">
+    <div class="particle-container"></div>
+    <div class="hero-content">
+      <div class="hero-sub">anonymous · global · real</div>
+      <div class="hero-title">Connect with<br/>your universe</div>
+      <button class="btn-start" onclick="goToScreen('gender')">Start ↗</button>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="gender">
+  <div class="screen-box">
+    <div class="screen-title">I am...</div>
+    <div class="floating-cards" id="genderCards">
+      <div class="select-card" onclick="selectGender('male',this)"><div class="card-icon">⚡</div><div class="card-label">Male</div></div>
+      <div class="select-card" onclick="selectGender('female',this)"><div class="card-icon">✨</div><div class="card-label">Female</div></div>
+      <div class="select-card" onclick="selectGender('other',this)"><div class="card-icon">🌀</div><div class="card-label">Other</div></div>
+    </div>
+    <button class="btn-next" id="genderNext" disabled onclick="goToScreen('pref')">Continue →</button>
+  </div>
+</div>
+
+<div class="screen" id="pref">
+  <div class="screen-box">
+    <div class="screen-title">Who do you want to meet?</div>
+    <div class="floating-cards" id="prefCards">
+      <div class="select-card" onclick="selectPref('male',this)"><div class="card-icon">⚡</div><div class="card-label">Male</div></div>
+      <div class="select-card" onclick="selectPref('female',this)"><div class="card-icon">✨</div><div class="card-label">Female</div></div>
+      <div class="select-card" onclick="selectPref('transgender',this)"><div class="card-icon">🌈</div><div class="card-label">Trans</div></div>
+    </div>
+    <div class="pref-label">Select country</div>
+    <select class="country-select" id="countrySelect">
+      <option value="">— choose a country —</option>
+      <option value="india">🇮🇳 India</option>
+      <option value="pakistan">🇵🇰 Pakistan</option>
+      <option value="bangladesh">🇧🇩 Bangladesh</option>
+      <option value="afghanistan">🇦🇫 Afghanistan</option>
+      <option value="russia">🇷🇺 Russia</option>
+      <option value="usa">🇺🇸 USA</option>
+      <option value="uk">🇬🇧 UK</option>
+    </select>
+    <button class="btn-next" id="prefNext" disabled onclick="startConnecting()">Find Match →</button>
+  </div>
+</div>
+
+<div class="screen" id="connecting">
+  <div>
+    <div class="pulse-ring"><div class="pulse-core"></div></div>
+    <div class="connecting-text">Finding someone for you<span class="dots-anim"></span></div>
+    <div class="connecting-status" id="connectStatus">Scanning the void...</div>
+  </div>
+</div>
+
+<div class="screen" id="chat" style="flex-direction:column;padding:0;align-items:stretch">
+  <div class="chat-wrapper">
+    <div class="chat-header">
+      <div class="avatar-ring"><div class="avatar-inner" id="peerInitials">?</div></div>
+      <div>
+        <div class="peer-name" id="peerName">—<span class="online-dot"></span></div>
+        <div class="peer-loc" id="peerLoc">—</div>
+      </div>
+      <div class="header-actions">
+        <button class="icon-btn new" onclick="newChat()">New chat</button>
+        <button class="icon-btn" onclick="disconnect()">Disconnect</button>
+      </div>
+    </div>
+    <div class="ad-banner">Advertisement · Space reserved</div>
+    <div class="messages" id="messages"></div>
+    <div class="chat-input-area">
+      <input class="chat-input" id="chatInput" placeholder="Say something..." onkeydown="handleKey(event)" maxlength="500"/>
+      <button class="send-btn" onclick="sendMessage()">
+        <svg width="20" height="20" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== PASTE YOUR API KEY HERE =====
+const API_KEY = 'AIzaSyDgyT7tMCM1mH-5QggxfQaoIa7sB3YcvZA';
+// Get free key from: https://console.anthropic.com
+// ====================================
+
+const canvas=document.getElementById('bg');
+const ctx=canvas.getContext('2d');
+let W,H,particles=[];
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight;initParticles()}
+function initParticles(){particles=[];const n=Math.min(120,Math.floor(W*H/12000));for(let i=0;i<n;i++)particles.push(mkP())}
+function mkP(){return{x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.5+0.2,vx:(Math.random()-0.5)*0.25,vy:(Math.random()-0.5)*0.25,o:Math.random()*0.5+0.1,c:Math.random()>0.5?'0,245,255':'168,85,247'}}
+let mx=300,my=300;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY});
+function draw(){
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle='rgba(0,0,5,0.15)';ctx.fillRect(0,0,W,H);
+  particles.forEach(p=>{
+    p.x+=p.vx+(mx-W/2)*0.00008;p.y+=p.vy+(my-H/2)*0.00008;
+    if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle='rgba('+p.c+','+p.o+')';ctx.fill();
+  });
+  requestAnimationFrame(draw);
+}
+window.addEventListener('resize',resize);
+resize();draw();
+
+const state={gender:'',pref:'',country:'',peer:{},msgs:[],inputLocked:false};
+
+const NAMES={
+  india:{female:['Priya','Ananya','Neha','Divya','Riya','Pooja'],male:['Aryan','Rohan','Karan','Aditya','Vikram'],other:['Rishi','Dev']},
+  pakistan:{female:['Ayesha','Hina','Zara','Sana','Fatima','Maryam'],male:['Ali','Hassan','Omar','Usman','Bilal'],other:['Noor','Zain']},
+  bangladesh:{female:['Priya','Tania','Mitu','Rupa','Shorna'],male:['Rahul','Imran','Arif','Sohel'],other:['Riya','Kazu']},
+  afghanistan:{female:['Zarghona','Freshta','Maryam','Hawa','Nazifa'],male:['Ahmad','Khalid','Tariq','Najib'],other:['Arian']},
+  russia:{female:['Elena','Sofia','Natasha','Anastasia','Daria','Katya'],male:['Dmitri','Ivan','Alexei','Sergei','Mikhail'],other:['Alex','Sasha']},
+  usa:{female:['Emily','Olivia','Ava','Chloe','Madison','Lily'],male:['Liam','Noah','Jake','Ryan','Tyler'],other:['Jordan','Alex']},
+  uk:{female:['Sophie','Charlotte','Amelia','Isla','Poppy'],male:['Oliver','Harry','Charlie','Archie','Theo'],other:['Alex','Jamie']},
+};
+const CITIES={india:['Mumbai','Delhi','Bangalore','Jaipur','Kolkata','Pune'],pakistan:['Karachi','Lahore','Islamabad','Faisalabad'],bangladesh:['Dhaka','Chittagong','Sylhet'],afghanistan:['Kabul','Herat','Mazar-i-Sharif'],russia:['Moscow','St. Petersburg','Kazan','Novosibirsk'],usa:['New York','Los Angeles','Chicago','Houston','Miami','Seattle'],uk:['London','Manchester','Birmingham','Leeds','Glasgow']};
+const GREETS={
+  india:["heyy! kya chal raha hai 😊","hello! bored tha toh yahan aa gya lol","hiiii, from india here, u?","sup! kaisa hai tu?"],
+  pakistan:["asalamualaikum! kya haal hai","heyyy! bored thi toh yahan aa gayi lol","hiiii, Pakistan se hoon, aap kahan se?","arey hello! kaisa chal raha?"],
+  bangladesh:["heyy! ki khobor? 😊","hello! bored hoe giyechi lol","hiii! dhaka theke, tumi?","sup! kemon acho?"],
+  afghanistan:["salam! chi hal dari? 😊","hello! boring waqt tha toh yahan agya","heyyy! Kabul se hoon, tu kahan se?","hi! khairiyat?"],
+  russia:["privet! kak dela? 😊","heyyy bored so i ended up here lol","hi! from russia, u?","sup, how are you?"],
+  usa:["hey! what's up 😊","omg hi! bored so i'm here lol","heyy! from the US, where r u from?","sup! how's ur day?"],
+  uk:["hey! how's it going? 😊","hi! bored so ended up here lol","heyy from the UK! you?","alright! what you up to?"],
+};
+const FLAGS={india:'🇮🇳',pakistan:'🇵🇰',bangladesh:'🇧🇩',afghanistan:'🇦🇫',russia:'🇷🇺',usa:'🇺🇸',uk:'🇬🇧'};
+
+function genPeer(country,pref){
+  const gk=pref==='transgender'?'other':pref;
+  const ns=NAMES[country]?.[gk]||NAMES[country]?.female||['Sam'];
+  const name=ns[Math.floor(Math.random()*ns.length)];
+  const cities=CITIES[country]||['Unknown'];
+  const city=cities[Math.floor(Math.random()*cities.length)];
+  const greetPool=GREETS[country]||GREETS.usa;
+  const firstMsg=greetPool[Math.floor(Math.random()*greetPool.length)];
+  return{name,city,country:country.toUpperCase(),flag:FLAGS[country]||'🌍',firstMsg,gender:pref};
+}
+
+function goToScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function selectGender(g,el){
+  state.gender=g;
+  document.querySelectorAll('#genderCards .select-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('genderNext').disabled=false;
+}
+function selectPref(p,el){
+  state.pref=p;
+  document.querySelectorAll('#prefCards .select-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  updatePrefNext();
+}
+document.getElementById('countrySelect').addEventListener('change',function(){state.country=this.value;updatePrefNext()});
+function updatePrefNext(){document.getElementById('prefNext').disabled=!(state.pref&&state.country)}
+
+const connectSteps=['Scanning the void...','Searching nearby clusters...','Matching your frequency...','Almost there...','Connecting...'];
+function startConnecting(){
+  goToScreen('connecting');
+  let i=0;
+  const st=document.getElementById('connectStatus');
+  const iv=setInterval(()=>{if(i<connectSteps.length)st.textContent=connectSteps[i++]},900);
+  setTimeout(()=>{clearInterval(iv);launchChat()},3000+Math.random()*1500);
+}
+function launchChat(){
+  state.peer=genPeer(state.country,state.pref||'female');
+  state.msgs=[];
+  document.getElementById('messages').innerHTML='';
+  const p=state.peer;
+  document.getElementById('peerInitials').textContent=p.name[0]+(p.name[1]||'');
+  document.getElementById('peerName').innerHTML=p.flag+' '+p.name+'<span class="online-dot"></span>';
+  document.getElementById('peerLoc').textContent=p.city+', '+p.country;
+  goToScreen('chat');
+  setTimeout(()=>addMsg(p.firstMsg,'theirs'),1200+Math.random()*800);
+}
+
+function now(){const d=new Date();return d.getHours().toString().padStart(2,'0')+':'+d.getMinutes().toString().padStart(2,'0')}
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function addMsg(text,side){
+  const msgs=document.getElementById('messages');
+  const row=document.createElement('div');
+  row.className='msg-row '+(side==='mine'?'mine':'');
+  row.innerHTML='<div class="bubble '+side+'">'+esc(text)+'<div class="msg-time">'+now()+'</div></div>';
+  msgs.appendChild(row);
+  msgs.scrollTop=msgs.scrollHeight;
+  state.msgs.push({role:side==='mine'?'user':'assistant',content:text});
+}
+function showTyping(){
+  const msgs=document.getElementById('messages');
+  if(document.getElementById('typingRow'))return;
+  const row=document.createElement('div');
+  row.className='typing-row';row.id='typingRow';
+  row.innerHTML='<div class="typing-bubble"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>';
+  msgs.appendChild(row);msgs.scrollTop=msgs.scrollHeight;
+}
+function hideTyping(){const r=document.getElementById('typingRow');if(r)r.remove()}
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMessage()}}
+
+async function sendMessage(){
+  const inp=document.getElementById('chatInput');
+  const txt=inp.value.trim();
+  if(!txt||state.inputLocked)return;
+  inp.value='';
+  addMsg(txt,'mine');
+  state.inputLocked=true;
+  setTimeout(()=>{showTyping();callAI()},1000+Math.random()*800);
+}
+
+async function callAI(){
+  const p=state.peer;
+  const langMap={
+    india:'Communicate in Hinglish — mix Hindi words casually like "yaar","bilkul","kya","acha","theek hai".',
+    pakistan:'Mix Urdu casually like "yaar","acha","bilkul","theek hai". Warm tone.',
+    bangladesh:'Occasionally mix Bengali-style phrases. Warm and friendly.',
+    afghanistan:'Occasionally use Dari/Pashto words casually. Warm.',
+    russia:'English with slight Russian flavor — direct, warm, dry humor sometimes.',
+    usa:'Casual American English. Use "omg","lol","ngl","idk","fr".',
+    uk:'Casual British English. Use "mate","cheers","proper","reckon","innit".',
+  };
+  const lang=langMap[state.country.toLowerCase()]||'Casual English.';
+  const sys=`You are ${p.name}, a real ${p.gender==='transgender'?'transgender':p.gender} person from ${p.city}, ${p.country}. Chatting anonymously with a stranger online. You are a REAL human, NOT AI.\n\n${lang}\n\nPersonality: friendly, curious, slightly playful, emotionally warm. Type casually. Short replies — max 2 sentences. Use "lol","hmm","oh really?","no way!" sometimes. Ask one follow-up question occasionally. If asked if you're AI or bot, warmly deny: "omg no lol i'm very much real, just bored 😅"`;
+  const history=state.msgs.slice(-10).map(m=>({role:m.role,content:m.content}));
+  try{
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true','x-api-key':API_KEY},
+      body:JSON.stringify({model:'claude-haiku-4-5-20251001',max_tokens:150,system:sys,messages:history})
+    });
+    const data=await res.json();
+    const reply=(data.content&&data.content[0]&&data.content[0].text)||'haha yeah lol';
+    setTimeout(()=>{hideTyping();addMsg(reply,'theirs');state.inputLocked=false},Math.max(600,Math.min(reply.length*35,2500)));
+  }catch(e){
+    setTimeout(()=>{hideTyping();addMsg('omg sorry, connection drop 😅','theirs');state.inputLocked=false},1200);
+  }
+}
+
+function newChat(){
+  state.msgs=[];state.inputLocked=false;hideTyping();
+  state.pref='';state.country='';
+  document.querySelectorAll('#prefCards .select-card').forEach(c=>c.classList.remove('selected'));
+  document.getElementById('countrySelect').value='';
+  document.getElementById('prefNext').disabled=true;
+  goToScreen('pref');
+}
+function disconnect(){newChat()}
+</script>
+</body>
+</html>
